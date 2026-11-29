@@ -44,7 +44,7 @@ class UserManagementTests(APITestCase):
     def test_duplicate_username_and_weak_password_rejected(self):
         self.assertEqual(self.client.post("/api/users/", {"username": "BOSS", "password": "Strong-pass-123", "role": "AUDITOR"}, format="json").status_code, 400)
         self.assertEqual(self.client.post("/api/users/", {"username": "x1", "password": "123", "role": "AUDITOR"}, format="json").status_code, 400)
-        for bad in ("Elevenchars", "has white space1", "tab	inside-pass", "y" * 129):
+        for bad in ("Elevenchars", "has white space1", "tab" + chr(9) + "inside-pass", "y" * 129):
             res = self.client.post("/api/users/", {"username": "x3", "password": bad, "role": "AUDITOR"}, format="json")
             self.assertEqual(res.status_code, 400, bad)
         self.assertEqual(self.client.post("/api/users/", {"username": "x4", "password": "Exactly-12ch", "role": "AUDITOR"}, format="json").status_code, 201)
