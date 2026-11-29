@@ -91,9 +91,10 @@ class Command(BaseCommand):
                    for _, pw, _, _ in ACCOUNTS if password_policy_errors(env[pw])]
         if invalid:
             raise CommandError("Demo passwords do not meet the policy (12-128 chars, no whitespace): " + " | ".join(invalid))
-        passwords = [env[pw] for _, pw, _, _ in ACCOUNTS]
-        if len(set(passwords)) != len(passwords):
-            raise CommandError("Use a different password for each demo account.")
+        pw_vars = [pw for _, pw, _, _ in ACCOUNTS]
+        same = [f"{a} = {b}" for i, a in enumerate(pw_vars) for b in pw_vars[i + 1:] if env[a] == env[b]]
+        if same:
+            raise CommandError("Use a different password for each demo account. Identical values: " + ", ".join(same))
         for user_var, pw_var, role, default_username in ACCOUNTS:
             username = env[user_var] or default_username
             user = User.objects.filter(username__iexact=username).first()

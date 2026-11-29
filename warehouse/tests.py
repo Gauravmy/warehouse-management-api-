@@ -248,7 +248,7 @@ class SeedTests(APITestCase):
                 with self.assertRaises(CommandError):
                     call_command("seed_demo", stdout=open(os.devnull, "w"))
         with mock.patch.dict(os.environ, {**self.env, "EVAL_AUDITOR_PASSWORD": self.env["EVAL_ADMIN_PASSWORD"]}):
-            with self.assertRaises(CommandError):
+            with self.assertRaisesMessage(CommandError, "EVAL_ADMIN_PASSWORD = EVAL_AUDITOR_PASSWORD"):
                 call_command("seed_demo", stdout=open(os.devnull, "w"))
         self.assertFalse(User.objects.exists())
 
