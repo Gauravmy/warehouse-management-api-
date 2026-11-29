@@ -78,21 +78,24 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("seed_demo complete."))
 
     def _seed_users(self):
-        missing = [pw for _, pw, _, _ in ACCOUNTS if not os.environ.get(pw)]
+        # Surrounding whitespace (e.g. a newline pasted into a hosting dashboard)
+        # is not part of the password; whitespace inside it is still rejected.
+        env = {var: os.environ.get(var, "").strip() for user_var, pw_var, _, _ in ACCOUNTS for var in (user_var, pw_var)}
+        missing = [pw for _, pw, _, _ in ACCOUNTS if not env[pw]]
         if missing:
             raise CommandError(
                 "Missing required environment variables: " + ", ".join(missing)
                 + ". Set EVAL_*_USERNAME / EVAL_*_PASSWORD (see .env.example)."
             )
-        invalid = [f"{pw}: {'; '.join(password_policy_errors(os.environ[pw]))}"
-                   for _, pw, _, _ in ACCOUNTS if password_policy_errors(os.environ[pw])]
+        invalid = [f"{pw} ({len(env[pw])} chars): {'; '.join(password_policy_errors(env[pw]))}"
+                   for _, pw, _, _ in ACCOUNTS if password_policy_errors(env[pw])]
         if invalid:
             raise CommandError("Demo passwords do not meet the policy (12-128 chars, no whitespace): " + " | ".join(invalid))
-        passwords = [os.environ[pw] for _, pw, _, _ in ACCOUNTS]
+        passwords = [env[pw] for _, pw, _, _ in ACCOUNTS]
         if len(set(passwords)) != len(passwords):
             raise CommandError("Use a different password for each demo account.")
         for user_var, pw_var, role, default_username in ACCOUNTS:
-            username = (os.environ.get(user_var) or default_username).strip()
+            username = env[user_var] or default_username
             user = User.objects.filter(username__iexact=username).first()
             created = user is None
             if created:
@@ -101,7 +104,7 @@ class Command(BaseCommand):
             user.is_active = True
             user.is_staff = role == Role.ADMIN
             user.is_superuser = role == Role.ADMIN
-            user.set_password(os.environ[pw_var])
+            user.set_password(env[pw_var])
             user.save()
             self.stdout.write(f"  {'created' if created else 'updated'} {role.label.lower()} account '{username}'")
 

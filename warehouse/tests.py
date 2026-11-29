@@ -252,6 +252,12 @@ class SeedTests(APITestCase):
                 call_command("seed_demo", stdout=open(os.devnull, "w"))
         self.assertFalse(User.objects.exists())
 
+    def test_seed_strips_surrounding_whitespace_from_env(self):
+        padded = {**self.env, "EVAL_ADMIN_PASSWORD": "  Admin-pass-123" + chr(10), "EVAL_ADMIN_USERNAME": " eadmin "}
+        with mock.patch.dict(os.environ, padded):
+            call_command("seed_demo", stdout=open(os.devnull, "w"))
+        self.assertTrue(User.objects.get(username="eadmin").check_password("Admin-pass-123"))
+
     def test_seed_fails_clearly_without_env(self):
         from django.core.management.base import CommandError
         with mock.patch.dict(os.environ, {}, clear=True):
