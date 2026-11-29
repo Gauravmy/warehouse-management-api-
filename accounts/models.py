@@ -42,7 +42,12 @@ class User(AbstractUser):
 
     @property
     def can_view_shuttle(self) -> bool:
-        return self.role in (Role.ADMIN, Role.TECHNICIAN)
+        # Shuttle status is visible to every role (auditors read-only).
+        return self.role in (Role.ADMIN, Role.AUDITOR, Role.TECHNICIAN)
+
+    @property
+    def can_manage_shuttle(self) -> bool:
+        return self.role == Role.ADMIN
 
     def permissions_summary(self) -> dict:
         return {
@@ -50,6 +55,7 @@ class User(AbstractUser):
             "inspect_pallets": True,
             "operate_stock": self.can_operate_stock,
             "view_shuttle": self.can_view_shuttle,
+            "manage_shuttle": self.can_manage_shuttle,
             "view_auditor_dashboard": self.can_view_auditor_dashboard,
             "manage_users": self.is_admin_role,
         }

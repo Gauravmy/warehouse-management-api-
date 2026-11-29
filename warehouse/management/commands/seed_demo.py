@@ -21,6 +21,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import Role, User
+from accounts.validators import password_policy_errors
 from warehouse.models import (
     COLUMNS,
     ROWS,
@@ -83,6 +84,13 @@ class Command(BaseCommand):
                 "Missing required environment variables: " + ", ".join(missing)
                 + ". Set EVAL_*_USERNAME / EVAL_*_PASSWORD (see .env.example)."
             )
+        invalid = [f"{pw}: {'; '.join(password_policy_errors(os.environ[pw]))}"
+                   for _, pw, _, _ in ACCOUNTS if password_policy_errors(os.environ[pw])]
+        if invalid:
+            raise CommandError("Demo passwords do not meet the policy (12-128 chars, no whitespace): " + " | ".join(invalid))
+        passwords = [os.environ[pw] for _, pw, _, _ in ACCOUNTS]
+        if len(set(passwords)) != len(passwords):
+            raise CommandError("Use a different password for each demo account.")
         for user_var, pw_var, role, default_username in ACCOUNTS:
             username = (os.environ.get(user_var) or default_username).strip()
             user = User.objects.filter(username__iexact=username).first()

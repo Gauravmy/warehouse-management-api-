@@ -154,11 +154,14 @@ class RoleAccessTests(Base):
         self.assertEqual(self.as_(self.tech).get("/api/auditor/dashboard/").status_code, 403)
 
     def test_shuttle_access(self):
-        self.assertEqual(self.as_(self.tech).get("/api/shuttles/").status_code, 200)
-        self.assertEqual(self.as_(self.admin).get("/api/shuttles/").status_code, 200)
-        self.assertEqual(self.as_(self.auditor).get("/api/shuttles/").status_code, 403)
+        # Every role can view the shuttle; only admins can change it.
+        for user in (self.tech, self.admin, self.auditor):
+            self.assertEqual(self.as_(user).get("/api/shuttles/").status_code, 200)
         sid = Shuttle.objects.first().id
-        self.assertEqual(self.as_(self.tech).patch(f"/api/shuttles/{sid}/", {"battery_percent": 50}, format="json").status_code, 403)
+        self.assertEqual(self.as_(self.auditor).get(f"/api/shuttles/{sid}/").status_code, 200)
+        self.assertIsNotNone(self.as_(self.auditor).get("/api/dashboard/").data["shuttle"])
+        for user in (self.tech, self.auditor):
+            self.assertEqual(self.as_(user).patch(f"/api/shuttles/{sid}/", {"battery_percent": 50}, format="json").status_code, 403)
         res = self.as_(self.admin).patch(f"/api/shuttles/{sid}/", {"battery_percent": 50, "status": "CHARGING"}, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(Shuttle.objects.get(id=sid).battery_percent, 50)
@@ -237,6 +240,17 @@ class SeedTests(APITestCase):
             call_command("seed_demo", stdout=open(os.devnull, "w"))
         self.assertEqual(Pallet.objects.filter(pallet_number="SEED-0001").count(), 1)
         self.assertEqual(Pallet.objects.get(pallet_number="SEED-0001").status, PalletStatus.UNLOADED)
+
+    def test_seed_rejects_passwords_violating_policy(self):
+        from django.core.management.base import CommandError
+        for bad in ("short-pw-1", "has a space in it", "x" * 129):
+            with self.subTest(bad=bad), mock.patch.dict(os.environ, {**self.env, "EVAL_AUDITOR_PASSWORD": bad}):
+                with self.assertRaises(CommandError):
+                    call_command("seed_demo", stdout=open(os.devnull, "w"))
+        with mock.patch.dict(os.environ, {**self.env, "EVAL_AUDITOR_PASSWORD": self.env["EVAL_ADMIN_PASSWORD"]}):
+            with self.assertRaises(CommandError):
+                call_command("seed_demo", stdout=open(os.devnull, "w"))
+        self.assertFalse(User.objects.exists())
 
     def test_seed_fails_clearly_without_env(self):
         from django.core.management.base import CommandError

@@ -70,7 +70,8 @@ python manage.py seed_demo           # idempotent demo data
   (real snapshots are never overwritten). The value for a date is derived from the date itself, so it is identical on
   every machine and every run.
 
-It never deletes anything and never touches unrelated users or pallets.
+It never deletes anything and never touches unrelated users or pallets. The three passwords must each be
+**12–128 characters without whitespace** and must differ from each other, otherwise the command stops with an error.
 Use `python manage.py seed_demo --skip-users` to refresh only the data.
 
 ## Tests
@@ -79,11 +80,11 @@ Use `python manage.py seed_demo --skip-users` to refresh only the data.
 python manage.py test
 ```
 
-33 tests (`accounts/tests.py`, `warehouse/tests.py`) cover: grid layout, load/unload, every validation rule,
+34 tests (`accounts/tests.py`, `warehouse/tests.py`) cover: grid layout, load/unload, every validation rule,
 duplicate and occupied-location rejection, role permissions on every protected endpoint, user management,
 token revocation, seed idempotency, the 7-day history logic and a **two-thread race** for the same location
 (exactly one request wins with 201, the other gets 409).
-Latest local run: **33 passed on SQLite and 33 passed on PostgreSQL 19**.
+Latest local run: **34 passed on SQLite** (the earlier 33-test version also passed on PostgreSQL 19).
 
 ## API overview
 
@@ -103,9 +104,9 @@ Errors always look like `{"error": {"code", "message", "fields"}, "detail"}`.
 | `GET /pallets/?status=STORED\|UNLOADED\|ALL` | any | Pallet list |
 | `GET /pallets/<id>/` | any | Pallet with movement history |
 | `GET /movements/?limit=n` | any | Latest stock movements |
-| `GET /dashboard/` | any | Summary, recent movements (+ shuttle for admin/technician) |
+| `GET /dashboard/` | any | Summary, recent movements and shuttle |
 | `GET /auditor/dashboard/` | admin, auditor | Summary, stored pallets, 7-day history and its definition |
-| `GET /shuttles/`, `GET /shuttles/<id>/` | admin, technician | Shuttle identifier, status, battery |
+| `GET /shuttles/`, `GET /shuttles/<id>/` | any | Shuttle identifier, status, battery (read-only) |
 | `PATCH /shuttles/<id>/` | admin | Update `status`, `battery_percent` |
 | `GET/POST /users/` | admin | List / create users |
 | `GET/PATCH/DELETE /users/<id>/` | admin | Read / change role, names, active flag / deactivate |

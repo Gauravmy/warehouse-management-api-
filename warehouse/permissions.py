@@ -27,4 +27,4 @@ class CanViewAuditorDashboard(_RolePermission):
 
 class CanViewShuttle(_RolePermission):
     attribute = "can_view_shuttle"
-    message = "Only administrators and technicians can view the shuttle."
+    message = "Your role cannot view the shuttle."
