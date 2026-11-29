@@ -80,11 +80,11 @@ Use `python manage.py seed_demo --skip-users` to refresh only the data.
 python manage.py test
 ```
 
-34 tests (`accounts/tests.py`, `warehouse/tests.py`) cover: grid layout, load/unload, every validation rule,
+35 tests (`accounts/tests.py`, `warehouse/tests.py`) cover: grid layout, load/unload, every validation rule,
 duplicate and occupied-location rejection, role permissions on every protected endpoint, user management,
 token revocation, seed idempotency, the 7-day history logic and a **two-thread race** for the same location
 (exactly one request wins with 201, the other gets 409).
-Latest local run: **34 passed on SQLite** (the earlier 33-test version also passed on PostgreSQL 19).
+Latest local run: **35 passed on SQLite** (an earlier 33-test version also passed on PostgreSQL 19).
 
 ## API overview
 
@@ -126,6 +126,10 @@ conflict (`duplicate_pallet`, `location_occupied`, `location_empty`, `pallet_mis
 | `location` | `A`–`E` + `1`–`5`, not `A1`, must be free |
 
 ## Production deployment (Render, free plan)
+
+Live API: **https://gauravmy-wms-api.onrender.com** (health: `/api/health/`), backed by Render PostgreSQL
+`gauravmy-wms-db`. Frontend: https://gauravmy-wms-ui.onrender.com. The free instance sleeps after 15 minutes idle,
+so the first request can take about a minute.
 
 `render.yaml` is a Render Blueprint that creates the free PostgreSQL database, this API (gunicorn) and the static
 frontend. On each start the service runs `migrate` and `seed_demo`, then gunicorn. Demo passwords are entered in the
